@@ -3,80 +3,172 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Forbspace Inc — Live Navigator</title>
+  <title>Forbspace Inc — Navigator</title>
   <!-- Mapbox GL JS -->
   <link href="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.css" rel="stylesheet" />
   <script src="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.js"></script>
   <!-- Turf.js for geospatial calcs -->
   <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
   <style>
-    html, body { height: 100%; margin: 0; background: #0b0b0b; }
+    html, body { height: 100%; margin: 0; background: #0b0b0b; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    #main-container { flex: 1; position: relative; width: 100%; overflow: hidden; }
     #map { position: absolute; inset: 0; }
     /* Mobile-first control tray */
     .tray { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 10; display: grid; gap: 8px; }
     .bar { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-    .card { background: rgba(20,20,20,0.75); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-    .title { font-size: 16px; font-weight: 700; }
-    .sub { font-size: 12px; opacity: 0.9; }
+    .card { background: rgba(20,20,20,0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .title { font-size: 16px; font-weight: 700; background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.7) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .sub { font-size: 12px; opacity: 0.8; }
     .btns { display: flex; gap: 8px; }
-    .btn { appearance: none; border: 1px solid rgba(255,255,255,0.18); color: #fff; background: rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 700; letter-spacing: 0.2px; }
+    .btn { appearance: none; border: 1px solid rgba(255,255,255,0.18); color: #fff; background: rgba(255,255,255,0.1); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; letter-spacing: 0.2px; transition: all 0.2s; cursor: pointer; }
+    .btn:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); }
     .btn:active { transform: translateY(1px); }
     .pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    select, option { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 10px; font-size: 14px; }
+    select, option { background: #1a1a1a; color: #fff; border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 10px; font-size: 14px; outline: none; }
     /* Turn banner */
-    .banner { position: absolute; bottom: 24px; left: 10px; right: 10px; z-index: 11; }
-    .banner .card { display: grid; gap: 4px; }
-    .big { font-size: 18px; font-weight: 800; }
-    .small { font-size: 13px; opacity: 0.9; }
+    .banner { position: absolute; bottom: 20px; left: 10px; right: 10px; z-index: 11; }
+    .banner .card { display: grid; gap: 4px; padding: 16px; border-left: 4px solid #4cd964; }
+    .big { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .small { font-size: 13px; opacity: 0.9; color: rgba(255,255,255,0.7); }
     /* Mapbox GL tweaks */
     .mapboxgl-ctrl { font-size: 12px; }
     .mapboxgl-ctrl button { border-radius: 10px; }
-    .mapboxgl-popup-content { border-radius: 12px; padding: 10px 12px; }
-    @media (min-width: 768px) { .tray { max-width: 680px; margin: 0 auto; left: 0; right: 0; } }
+    .mapboxgl-popup-content { border-radius: 16px; padding: 12px 14px; background: rgba(20,20,20,0.95); backdrop-filter: blur(10px); color: #fff; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .mapboxgl-popup-tip { border-top-color: rgba(20,20,20,0.95); }
+    .mapboxgl-popup-close-button { color: #fff; font-size: 18px; padding: 6px 10px; background: rgba(255,255,255,0.1); border-radius: 0 16px 0 12px; transition: background 0.2s; }
+    .mapboxgl-popup-close-button:hover { background: rgba(255,30,30,0.4); }
+    /* Footer */
+    footer { background: #0b0b0b; border-top: 1px solid rgba(255,255,255,0.08); padding: 16px 24px; z-index: 20; position: relative; }
+    .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .footer-copy { color: rgba(255,255,255,0.5); font-size: 12px; font-weight: 400; }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a { color: #fff; text-decoration: none; font-size: 12px; font-weight: 600; opacity: 0.7; transition: opacity 0.2s; background: rgba(255,255,255,0.05); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+    .footer-links a:hover { opacity: 1; background: rgba(255,255,255,0.1); }
+    .footer-brand { color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.9; }
+
+    /* Responsiveness */
+    @media (max-width: 480px) {
+      .footer-inner { flex-direction: column; text-align: center; gap: 16px; }
+      .footer-links { width: 100%; justify-content: center; }
+    }
+    @media (max-width: 360px) {
+      .tray { top: 6px; left: 6px; right: 6px; }
+      .card { padding: 8px 10px; border-radius: 12px; }
+      .title { font-size: 14px; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .btn { padding: 8px 10px; font-size: 12px; border-radius: 10px; }
+      .big { font-size: 16px; }
+      .footer-inner { padding: 0; }
+    }
+    @media (min-width: 768px) { 
+      .tray { max-width: 680px; margin: 0 auto; left: 0; right: 0; }
+      .banner { max-width: 500px; left: 50%; transform: translateX(-50%); }
+    }
+    @media (max-height: 500px) {
+      .tray { grid-template-columns: 1fr 1fr; top: 6px; }
+      .row { display: none; } /* Hide secondary controls in landscape to save space */
+      footer { padding: 8px 16px; }
+      .banner { bottom: 10px; }
+    }
+    /* Privacy Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.3s ease; }
+    .modal { background: #141414; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+    .modal-header { padding: 24px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #141414; z-index: 10; }
+    .modal-title { font-size: 20px; font-weight: 700; color: #fff; }
+    .modal-close { background: rgba(255,255,255,0.05); border: none; color: #fff; font-size: 20px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; transition: all 0.2s; }
+    .modal-close:hover { background: rgba(255,50,50,0.2); color: #ff3b30; }
+    .modal-body { padding: 24px; color: rgba(255,255,255,0.8); line-height: 1.6; font-size: 14px; }
+    .modal-body h3 { color: #fff; margin-top: 24px; font-size: 16px; }
+    .modal-body p { margin-bottom: 16px; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-overlay.active { display: flex; }
+
   </style>
 </head>
 <body>
-  <div id="map" role="application" aria-label="Forbspace Inc Navigator"></div>
+  <div id="main-container">
+    <div id="map" role="application" aria-label="Forbspace Inc Navigator"></div>
 
-  <div class="tray">
-    <div class="bar card" id="statusBar">
-      <div>
-        <div class="title">Forbspace Inc — Live Navigation</div>
-        <div class="sub" id="summary">Waiting for GPS...</div>
+    <div class="tray">
+      <div class="bar card" id="statusBar">
+        <div>
+          <div class="title">Forbspace Inc — Navigation</div>
+          <div class="sub" id="summary">Waiting for GPS...</div>
+        </div>
+        <div class="btns">
+          <button class="btn" id="startBtn">Start</button>
+          <button class="btn" id="recenterBtn">Recenter</button>
+        </div>
       </div>
-      <div class="btns">
-        <button class="btn" id="startBtn">Start</button>
-        <button class="btn" id="recenterBtn">Recenter</button>
+
+      <div class="row">
+        <div class="card">
+          <div class="sub" style="margin-bottom:6px">Basemap</div>
+          <select id="styleSelect" aria-label="Choose map style">
+            <option value="mapbox://styles/mapbox/satellite-streets-v12" selected>Satellite (default)</option>
+            <option value="mapbox://styles/mapbox/streets-v12">Streets</option>
+            <option value="mapbox://styles/mapbox/outdoors-v12">Outdoors</option>
+            <option value="mapbox://styles/mapbox/dark-v11">Dark</option>
+            <option value="mapbox://styles/mapbox/light-v11">Light</option>
+            <option value="mapbox://styles/mapbox/navigation-day-v1">Navigation Day</option>
+            <option value="mapbox://styles/mapbox/navigation-night-v1">Navigation Night</option>
+            <option value="mapbox://styles/mapbox/traffic-day-v2">Traffic (Day)</option>
+            <option value="mapbox://styles/mapbox/traffic-night-v2">Traffic (Night)</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="sub" style="margin-bottom:6px">3D Terrain</div>
+          <button class="btn" id="toggle3d" style="width:100%">Toggle 3D</button>
+        </div>
       </div>
     </div>
 
-    <div class="row">
+    <div class="banner" id="banner" style="display:none">
       <div class="card">
-        <div class="sub" style="margin-bottom:6px">Basemap</div>
-        <select id="styleSelect" aria-label="Choose map style">
-          <option value="mapbox://styles/mapbox/satellite-streets-v12" selected>Satellite (default)</option>
-          <option value="mapbox://styles/mapbox/streets-v12">Streets</option>
-          <option value="mapbox://styles/mapbox/outdoors-v12">Outdoors</option>
-          <option value="mapbox://styles/mapbox/dark-v11">Dark</option>
-          <option value="mapbox://styles/mapbox/light-v11">Light</option>
-          <option value="mapbox://styles/mapbox/navigation-day-v1">Navigation Day</option>
-          <option value="mapbox://styles/mapbox/navigation-night-v1">Navigation Night</option>
-          <option value="mapbox://styles/mapbox/traffic-day-v2">Traffic (Day)</option>
-          <option value="mapbox://styles/mapbox/traffic-night-v2">Traffic (Night)</option>
-        </select>
-      </div>
-      <div class="card">
-        <div class="sub" style="margin-bottom:6px">3D Terrain</div>
-        <button class="btn" id="toggle3d">Toggle 3D</button>
+        <div class="big" id="maneuverMain">Head to Forbspace Inc</div>
+        <div class="small" id="maneuverSub">Turn-by-turn instructions will appear here as you move.</div>
       </div>
     </div>
   </div>
 
-  <div class="banner" id="banner" style="display:none">
-    <div class="card">
-      <div class="big" id="maneuverMain">Head to Forbspace Inc</div>
-      <div class="small" id="maneuverSub">Turn-by-turn instructions will appear here as you move.</div>
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand"><a href="https://app.forbspace.com/" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: none;">FORBSPACE INC</a></div>
+      <div class="footer-links">
+        <a href="javascript:void(0)" onclick="toggleModal('privacyModal', true)">Privacy Policy</a>
+        <a href="https://clementndome.github.io/ClmNios/#contact" target="_blank" rel="noopener noreferrer">Contact Developer</a>
+      </div>
+      <div class="footer-copy">&copy; 2026 ForbSpace Inc. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <!-- Privacy Modal -->
+  <div class="modal-overlay" id="privacyModal" onclick="if(event.target===this) toggleModal('privacyModal', false)">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Privacy Policy</div>
+        <button class="modal-close" onclick="toggleModal('privacyModal', false)">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Your privacy is paramount to ForbSpace Inc. This Navigator application is designed with a focus on data security and transparency.</p>
+        
+        <h3>Location Data Usage</h3>
+        <p>This application requests access to your device's geographical location to provide real-time turn-by-turn navigation and accurate distance calculations. This data is used solely for navigation purposes and is not permanently stored by ForbSpace Inc.</p>
+        
+        <h3>Data Processing</h3>
+        <p>Routing and geospatial queries are processed through Mapbox APIs. These requests are anonymized and do not include personally identifiable information beyond the coordinates required to calculate your route.</p>
+        
+        <h3>Data Security</h3>
+        <p>We do not sell, rent, or trade your navigation data to third parties. All communication between the app and our spatial engines is encrypted using industry-standard protocols.</p>
+        
+        <h3>User Controls</h3>
+        <p>You may revoke location permissions at any time through your device settings. Disabling location services will restrict the app's ability to provide navigation features.</p>
+
+        <h3>Contact</h3>
+        <p>For any privacy-related inquiries, please contact the developer via the portal provided in the footer.</p>
+        <p style="margin-top: 32px; font-size: 12px; opacity: 0.6;">Last Updated: April 2026</p>
+      </div>
     </div>
   </div>
 
@@ -361,7 +453,22 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'g') geolocate.trigger();
       if (e.key === 'r') document.getElementById('recenterBtn').click();
+      if (e.key === 'Escape') {
+        toggleModal('privacyModal', false);
+      }
     });
+
+    // Modal logic
+    function toggleModal(id, show) {
+      const modal = document.getElementById(id);
+      if (show) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      } else {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+    }
   </script>
 </body>
 </html>
